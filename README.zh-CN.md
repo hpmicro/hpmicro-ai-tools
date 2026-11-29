@@ -6,7 +6,7 @@
 
 | 插件 | 用途 |
 | --- | --- |
-| [hpm-sdk-helper](mcp-servers/hpmsdkctl/README.zh-CN.md) | 配置 SDK 环境、编译工程、烧录固件与调试。 |
+| [hpm-sdk-helper](plugins/hpm-sdk-helper/README.zh-CN.md) | 配置 SDK 环境、编译工程、烧录固件与调试。 |
 | [hpm-mfgtool-helper](plugins/hpm-mfgtool-helper/README.zh-CN.md) | 连接设备、烧写镜像、读取和校验存储器，以及擦除操作。 |
 | [hpm-knowledgebase](plugins/hpm-knowledgebase/README.zh-CN.md) | 查询 SDK 代码、芯片/开发板资料及知识库文章。 |
 | [hpm-pintool-helper](plugins/hpm-pintool-helper/README.zh-CN.md) | 配置引脚、时钟和可编程逻辑，生成代码与图示，并管理工程。 |

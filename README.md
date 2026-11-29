@@ -6,7 +6,7 @@ Agent plugins for HPMicro SDK development, image programming, pin/clock configur
 
 | Plugin | Purpose |
 | --- | --- |
-| [hpm-sdk-helper](mcp-servers/hpmsdkctl/README.md) | Configure the SDK environment, build projects, flash firmware, and debug. |
+| [hpm-sdk-helper](plugins/hpm-sdk-helper/README.md) | Configure the SDK environment, build projects, flash firmware, and debug. |
 | [hpm-mfgtool-helper](plugins/hpm-mfgtool-helper/README.md) | Connect devices, program images, and read, verify, or erase memory. |
 | [hpm-knowledgebase](plugins/hpm-knowledgebase/README.md) | Find SDK code, chip/board documentation, and knowledgebase articles. |
 | [hpm-pintool-helper](plugins/hpm-pintool-helper/README.md) | Configure pins, clocks, and programmable logic; generate code/diagrams and manage projects. |
