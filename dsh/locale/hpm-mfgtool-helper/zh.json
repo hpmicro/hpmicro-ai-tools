@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPM 镜像烧写助手",
+    "description": "通过串口或 HID 连接设备，使用 HPM Manufacturing CMD 烧写镜像、读取和校验存储器。",
+    "detail": "dsh/docs/zh.md"
+  }
+}

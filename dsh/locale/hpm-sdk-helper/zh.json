@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPM SDK 开发助手",
+    "description": "配置本地 HPM SDK，编译工程，通过 OpenOCD 烧录和调试固件。",
+    "detail": "dsh/docs/zh.md"
+  }
+}

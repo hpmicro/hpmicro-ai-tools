@@ -1,0 +1,23 @@
+- insert:
+    - id: hpm-sdk-helper
+      name: '@hpmicro-tools/dsh-hpmicro-ai-tools/hpm-sdk-helper'
+      disabled: true
+      config:
+        pluginName: hpm-sdk-helper
+    - id: hpm-mfgtool-helper
+      name: '@hpmicro-tools/dsh-hpmicro-ai-tools/hpm-mfgtool-helper'
+      disabled: true
+      config:
+        pluginName: hpm-mfgtool-helper
+    - id: hpm-pintool-helper
+      name: '@hpmicro-tools/dsh-hpmicro-ai-tools/hpm-pintool-helper'
+      disabled: true
+      config:
+        pluginName: hpm-pintool-helper
+        scope: hpm-tools:mcp
+    - id: hpm-knowledgebase
+      name: '@hpmicro-tools/dsh-hpmicro-ai-tools/hpm-knowledgebase'
+      disabled: true
+      config:
+        pluginName: hpm-knowledgebase
+        scope: hpm-llm:mcp

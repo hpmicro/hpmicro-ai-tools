@@ -4,3 +4,4 @@ bin/config.json
 **/coverage/
 **/*.tsbuildinfo
 **/.test-bin/
+/debug.log

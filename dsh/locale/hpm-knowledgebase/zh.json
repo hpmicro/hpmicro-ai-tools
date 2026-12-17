@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPM 技术知识库",
+    "description": "查询 SDK 源码、芯片资料及开发板指南。启用后在插件详情中连接知识库。",
+    "detail": "dsh/docs/zh.md"
+  }
+}

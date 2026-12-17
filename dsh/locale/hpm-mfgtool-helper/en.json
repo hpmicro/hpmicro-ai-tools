@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPM Manufacturing Tool",
+    "description": "Connect over serial or HID to program images and inspect device memory using HPM Manufacturing CMD.",
+    "detail": "dsh/docs/en.md"
+  }
+}

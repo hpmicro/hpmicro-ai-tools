@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPM 引脚配置助手",
+    "description": "配置引脚、时钟、PLA 和 HPMPC 工程。启用后在插件详情中连接 Pin Tool。",
+    "detail": "dsh/docs/zh.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPM SDK Helper",
+    "description": "Configure the local HPM SDK, build projects, flash firmware and debug with OpenOCD.",
+    "detail": "dsh/docs/en.md"
+  }
+}

@@ -47,11 +47,27 @@ Pin Tool 插件用于配置引脚、信号路由、时钟和可编程逻辑，�
 codex plugin marketplace add https://github.com/hpmicro/hpmicro-ai-tools.git
 ```
 
-在兼容客户端打开插件浏览器（Codex CLI 中使用 `/plugins`），安装并启用 `hpm-sdk-helper`、`hpm-mfgtool-helper`、`hpm-pintool-helper` 或 `hpm-knowledgebase`。不同客户端的支持情况可能不同，参考 [官方插件文档](https://learn.chatgpt.com/docs/plugins)。上述 marketplace 命令已通过本仓库使用的 CLI 帮助信息核对。
+在兼容客户端打开插件浏览器（Codex CLI 中使用 `/plugins`），安装并启用 `hpm-sdk-helper`、`hpm-mfgtool-helper`、`hpm-pintool-helper` 或 `hpm-knowledgebase`。不同客户端的支持情况可能不同，参考 [官方插件文档](https://learn.chatgpt.com/docs/plugins)。
+
+### DeepSeek Harness（DSH）
+
+在 **Plugins → Add plugin** 中输入仓库地址，安装一次即可添加四个模块。
+
+```text
+https://github.com/hpmicro/hpmicro-ai-tools
+```
+
+在插件管理中按需启用 `hpm-sdk-helper`、`hpm-mfgtool-helper`、`hpm-pintool-helper` 或 `hpm-knowledgebase`。四个模块默认关闭，共用一个 Bundle。关闭模块会卸载其工具和技能，保留已下载的文件和登录缓存。开发时也可以用仓库根目录的绝对路径安装本地版本。
+
+DSH 最低版本为 `0.2.3-alpha.3`，已在 `0.3.0-rc.3` 上测试。SDK 和镜像烧写仍通过本地 `npx` 启动。知识库和 Pin Tool 由 DSH 直接通过 Streamable HTTP 连接，无需额外安装 Node.js。
+
+1. 在桌面端或 Web 端打开 **插件 → HPMicro 智能开发工具**，按需开启「HPM 引脚配置助手」或「HPM 技术知识库」。
+2. 在插件详情的「远程服务授权」中点击「连接 Pin Tool」或「连接知识库」，按浏览器提示分别授权。DSH 为两个服务独立保存凭据。
+3. 引脚配置助手的 4 个技能随组件启停。技能出现后，仍需完成授权才能调用远程工具。
 
 ### VS Code / GitHub Copilot
 
-使用支持 Agent 插件的 VS Code，在设置中添加：
+在支持 Agent 插件的 VS Code 中，将以下设置合并到用户 `settings.json`。如果已有插件市场，请把 `hpmicro/hpmicro-ai-tools` 追加到现有列表。
 
 ```json
 {
@@ -60,7 +76,9 @@ codex plugin marketplace add https://github.com/hpmicro/hpmicro-ai-tools.git
 }
 ```
 
-在扩展视图搜索 `@agentPlugins`，选择需要的插件，确认技能与 MCP 工具已启用。参考 [Agent 插件官方文档](https://code.visualstudio.com/docs/agent-customization/agent-plugins)。
+在命令面板运行 `Chat: Open Customizations`，选择 **Browse** 或 **Plugins → Browse Marketplace**。搜索 `hpm`，安装并启用所需插件。
+
+新建 Copilot 会话，验证工具能否实际调用。例如，安装 Pin Tool 后，请 Copilot 调用 `get_soc_package_list` 查询 SDK `1.12.0` 支持的芯片，按提示授权并检查工具返回结果。参考 [Agent 插件官方文档](https://code.visualstudio.com/docs/agent-customization/agent-plugins)。
 
 ### Cursor
 
@@ -153,6 +171,9 @@ hpmicro-ai-tools/
 ├── .agents/plugins/marketplace.json    # Codex marketplace
 ├── .claude-plugin/marketplace.json     # Claude Code 与兼容客户端
 ├── .cursor-plugin/marketplace.json     # Cursor marketplace 元数据
+├── package.json                        # DSH Bundle 入口
+├── cordis.patch.yml                    # DSH 模块开关
+├── dsh/                                # 共用现有 Skills 和 MCP 配置的适配器
 ├── plugins/
 │   ├── hpm-sdk-helper/                 # SDK manifest、技能与 MCP 配置
 │   ├── hpm-mfgtool-helper/             # 镜像烧写 manifest、技能与 MCP 配置
@@ -162,15 +183,32 @@ hpmicro-ai-tools/
 │   ├── hpmsdkctl/                      # SDK CLI/MCP 源码与测试
 │   └── hpmmfgctl/                      # 镜像烧写 MCP 源码与测试
 └── .github/workflows/
+    ├── dsh-ci.yml
     ├── hpmsdkctl-ci.yml
     ├── hpmsdkctl-publish.yml
     ├── hpmmfgctl-ci.yml
     └── hpmmfgctl-publish.yml
 ```
 
-各 MCP 项目独立维护依赖、锁文件、测试和发布流程。根目录没有 `package.json`，也不使用 npm workspace。后续可以独立添加其他插件或 MCP，包括其他语言实现的服务。
+根目录的 `package.json` 定义 DSH Bundle 和测试脚本。仓库未使用 npm workspaces。`mcp-servers/` 下的每个项目独立维护依赖、锁文件、测试和发布流程。
 
 ## 本地开发
+
+### DSH Bundle
+
+在仓库根目录使用 Node.js 22.15+ 运行 DSH 检查，无需安装项目依赖。
+
+| 命令 | 检查范围 |
+| --- | --- |
+| `npm test` | 离线检查模块配置、打包资源、中英文元数据、技能生命周期和 OAuth 发现样例。 |
+| `npm run test:dsh` | 使用本机 DSH CLI 和 tar，在临时 Web 配置中加载打包产物。用模拟 stdio 服务验证独立启停，检查远程账号注册及等待授权状态。无需登录，不调用模型或硬件。 |
+| `npm run check:oauth` | 不带凭据访问知识库和 Pin Tool 的公开发现接口，核对 HTTPS、资源地址、授权服务器、权限范围和 PKCE。任一服务异常时返回非零退出码。 |
+
+DSH CI 在相关推送和 PR 上运行离线测试。手动运行工作流时可选择构建 DSH `0.3.0-rc.3` 进行冒烟测试，或单独检查线上 OAuth。冒烟测试关闭了 Web 监听和浏览器启动，依赖这些服务的界面组件可能显示等待提示。
+
+### 本地 MCP 服务
+
+以下命令以 `hpmsdkctl` 为例。已有本地仓库时，直接进入 `mcp-servers/hpmsdkctl`，从 `npm ci` 开始。
 
 ```sh
 git clone https://github.com/hpmicro/hpmicro-ai-tools.git
@@ -184,15 +222,15 @@ npm test
 node dist/main.js --help
 ```
 
-架构和可选 SDK / 参考实现测试见包级 README。插件运行 npm 包，而不是本地构建。开发镜像烧写服务时，工作目录改为 `mcp-servers/hpmmfgctl`；安装依赖、 lint、格式检查、类型检查、构建和测试命令相同。测试本地 MCP 改动时，需要将客户端启动配置改为 `node`，参数使用 `dist/main.js` 的绝对路径及 `mcp`。
+架构和可选的 SDK 测试见包级 README。开发镜像烧写服务时，在 `mcp-servers/hpmmfgctl` 中执行从 `npm ci` 到 `npm test` 的命令。插件默认通过 `npx` 运行已发布的包。测试本地改动时，将客户端启动命令改为 `node`，参数依次为 `dist/main.js` 的绝对路径和 `mcp`。
 
 ## 更新与发布
 
-插件更新和 npm 发布是两条独立流程：
+插件、DSH Bundle 和本地 MCP 服务分别管理版本。根目录的 DSH Bundle 标记为 `private`，通过 Git 仓库分发。
 
-- 插件更新：调整相关 manifest 与 marketplace 的版本，用户通过客户端刷新并更新。 Cursor 本地安装需要重新复制文件。
+- 插件更新：调整相关 manifest 与 marketplace 的版本，用户通过客户端刷新并更新。Cursor 本地安装需要重新复制文件。
 - CLI 更新：执行 `npm install -g @hpmicro-tools/hpmsdkctl@latest --registry=https://registry.npmjs.org/`。
-- MCP 更新：在客户端配置中选择需要的包版本，然后重启服务。固定版本不会自动升级。
+- 本地 MCP 更新：插件使用各自 `.mcp.json` 中固定的 npm 包版本。全局更新 CLI 不会改变插件使用的版本。升级插件依赖时，修改对应的 `.mcp.json` 并重启服务。
 
 `hpmsdkctl CI` 在匹配路径的分支推送和 PR 时触发，使用 Windows、macOS、Linux 与 Node.js 22 / 24 检查 lint、格式、类型、构建、测试和包内容，但不会发布。仅修改根 README 不会触发这份 CI。
 
@@ -200,20 +238,20 @@ node dist/main.js --help
 
 `hpmmfgctl CI` 使用 Windows/Linux 和 Node.js 22 / 24 检查，并包含原生设备枚举。 `Publish hpmmfgctl` 由 `hpmmfgctl-v*` 标签触发，要求标签与正式包版本一致。该包的 npm Trusted Publisher 使用 `hpmmfgctl-publish.yml`。发布新的镜像烧写服务版本时，也需要更新插件固定使用的包版本。
 
-发布新版本时，先在包目录执行：
+发布 npm 包时，在 `mcp-servers/hpmsdkctl` 或 `mcp-servers/hpmmfgctl` 目录中更新版本。请勿在仓库根目录执行此命令。
 
 ```sh
 npm version patch --no-git-tag-version
 ```
 
-提交并推送 `package.json` 和 `package-lock.json` 的版本变更，再给这个提交打标签。例如升级后版本为 `0.1.0`：
+提交并推送该包的 `package.json` 和 `package-lock.json`，再给这个提交打标签。以下示例假设 `hpmsdkctl` 的新版本为 `0.1.0`。发布 `hpmmfgctl` 时使用 `hpmmfgctl-v` 前缀和该包的实际版本。
 
 ```sh
 git tag hpmsdkctl-v0.1.0
 git push origin hpmsdkctl-v0.1.0
 ```
 
-workflow 使用 GitHub Environment `npm`。npm Trusted Publisher 必须匹配 `hpmicro/hpmicro-ai-tools`、workflow 文件名 `hpmsdkctl-publish.yml` 和环境名 `npm`，并允许直接 `npm publish`。此流程不需要 npm token。参考 [npm Trusted Publishing 官方文档](https://docs.npmjs.com/trusted-publishers/)。已发布版本不能覆盖；当前 workflow 不支持 beta 发布。
+两个发布工作流都使用 GitHub Environment `npm`。为每个包配置 npm Trusted Publisher 时，仓库填写 `hpmicro/hpmicro-ai-tools`，环境填写 `npm`，工作流文件分别填写 `hpmsdkctl-publish.yml` 或 `hpmmfgctl-publish.yml`，并允许直接执行 `npm publish`。无需 npm token。详见 [npm Trusted Publishing 官方文档](https://docs.npmjs.com/trusted-publishers/)。已发布版本不能覆盖，两个工作流均只接受正式版本。
 
 ## 常见问题
 
@@ -223,7 +261,7 @@ workflow 使用 GitHub Environment `npm`。npm Trusted Publisher 必须匹配 `h
 - Pin Tool 调用失败：检查网络连接、插件启用状态和登录状态，详见[常见问题](plugins/hpm-pintool-helper/README.zh-CN.md#常见问题)。
 - 构建或烧录失败：执行 `hpmsdkctl config check`，核对工具路径。
 - 镜像烧写操作失败：使用 `hpm-mfgtool-setup` 检查 CMD 配置并重新连接设备，详见[插件排查说明](plugins/hpm-mfgtool-helper/README.zh-CN.md#排查与验证范围)。
-- CI 成功但 npm 未更新：检查 **Publish hpmsdkctl**，而不只是测试 CI。
+- CI 成功但 npm 未更新：检查对应的版本标签和 **Publish hpmsdkctl** 或 **Publish hpmmfgctl** 工作流。
 - 不确定已发布版本：执行 `npm view @hpmicro-tools/hpmsdkctl version --registry=https://registry.npmjs.org/`。镜像源或网页缓存可能暂时显示旧信息。查询镜像烧写包时将包名替换为 `@hpmicro-tools/hpmmfgctl`。
 - OIDC 被拒绝：检查 Trusted Publisher 的身份、环境及直接发布权限。
 

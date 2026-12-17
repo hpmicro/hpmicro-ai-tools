@@ -1,0 +1,66 @@
+{
+  "name": "@hpmicro-tools/dsh-hpmicro-ai-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HPMicro AI Tools for DeepSeek Harness",
+  "icon": "./dsh/icon.svg",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "dsh": ">=0.2.3-alpha.3"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-mcp-client": ">=0.2.3-alpha.3",
+    "@deepseek-ai/dsh-mcp-manager": ">=0.2.3-alpha.3",
+    "@deepseek-ai/dsh-skill-filesystem": ">=0.2.3-alpha.3",
+    "@deepseek-ai/cordis": ">=4.0.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-mcp-client": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-mcp-manager": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-skill-filesystem": {
+      "optional": true
+    },
+    "@deepseek-ai/cordis": {
+      "optional": true
+    }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./dsh/locale/*.json",
+    "./hpm-sdk-helper": "./dsh/local-plugin.js",
+    "./hpm-mfgtool-helper": "./dsh/local-plugin.js",
+    "./hpm-sdk-helper/locale/*.json": "./dsh/locale/hpm-sdk-helper/*.json",
+    "./hpm-mfgtool-helper/locale/*.json": "./dsh/locale/hpm-mfgtool-helper/*.json",
+    "./*/icon": "./dsh/icon.svg",
+    "./hpm-pintool-helper": "./dsh/remote-plugin.js",
+    "./hpm-pintool-helper/locale/*.json": "./dsh/locale/hpm-pintool-helper/*.json",
+    "./hpm-knowledgebase": "./dsh/remote-plugin.js",
+    "./hpm-knowledgebase/locale/*.json": "./dsh/locale/hpm-knowledgebase/*.json"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "dsh/*.js",
+    "dsh/icon.svg",
+    "dsh/locale/**/*.json",
+    "dsh/docs/*.md",
+    "plugins/*/.mcp.json",
+    "plugins/*/skills/**/*",
+    "plugins/*/references/**/*"
+  ],
+  "scripts": {
+    "test": "node --test dsh/tests/*.test.js",
+    "test:dsh": "node dsh/tests/smoke/run.js",
+    "check:oauth": "node dsh/tests/check-oauth.js"
+  }
+}

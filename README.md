@@ -47,11 +47,27 @@ Add the marketplace in a terminal:
 codex plugin marketplace add https://github.com/hpmicro/hpmicro-ai-tools.git
 ```
 
-In a compatible client, open the plugin browser (`/plugins` in Codex CLI), then install and enable `hpm-sdk-helper`, `hpm-mfgtool-helper`, `hpm-pintool-helper`, or `hpm-knowledgebase`. Client support varies; see the [official plugin documentation](https://learn.chatgpt.com/docs/plugins). The marketplace command was checked against the CLI used for this repository.
+In a compatible client, open the plugin browser (`/plugins` in Codex CLI), then install and enable `hpm-sdk-helper`, `hpm-mfgtool-helper`, `hpm-pintool-helper`, or `hpm-knowledgebase`. Client support varies. See the [official plugin documentation](https://learn.chatgpt.com/docs/plugins).
+
+### DeepSeek Harness (DSH)
+
+In **Plugins → Add plugin**, enter the repository URL to install all four modules in one bundle.
+
+```text
+https://github.com/hpmicro/hpmicro-ai-tools
+```
+
+Enable `hpm-sdk-helper`, `hpm-mfgtool-helper`, `hpm-pintool-helper`, or `hpm-knowledgebase` individually in plugin management. All four start disabled. Disabling a module unloads its tools and skills and keeps downloaded files and cached credentials. For local development, enter the absolute path to the repository root.
+
+The bundle requires DSH `0.2.3-alpha.3` or later and has been tested on `0.3.0-rc.3`. SDK and Manufacturing still start through local `npx`. DSH connects directly to Knowledgebase and Pin Tool over Streamable HTTP. These remote services require no separate Node.js installation.
+
+1. In the desktop or web app, open **Plugins → HPMicro AI Tools** and enable HPM Pin Tool or HPM Knowledgebase.
+2. Under **Remote services** in the bundle details, select **Connect Pin Tool** or **Connect Knowledgebase**. Follow the browser prompts for each service. DSH stores separate credentials.
+3. Enabling or disabling Pin Tool also enables or disables its four skills. Remote tools require authorization even when the skills are visible.
 
 ### VS Code / GitHub Copilot
 
-In a VS Code version with agent plugin support, configure:
+Merge these settings into your VS Code user `settings.json`. If you already have plugin marketplaces, append `hpmicro/hpmicro-ai-tools` to the existing list.
 
 ```json
 {
@@ -60,7 +76,9 @@ In a VS Code version with agent plugin support, configure:
 }
 ```
 
-Search `@agentPlugins` in Extensions, install the desired plugin, and confirm its skills and MCP tools are enabled. See the [official agent plugin documentation](https://code.visualstudio.com/docs/agent-customization/agent-plugins).
+Run `Chat: Open Customizations` from the Command Palette. Select **Browse** or **Plugins → Browse Marketplace**, search for `hpm`, and install and enable the plugins you need.
+
+Start a new Copilot session and verify a tool call. For example, after installing Pin Tool, ask Copilot to call `get_soc_package_list` for SDK `1.12.0`. Sign in if prompted and check the tool result. See the [agent plugin documentation](https://code.visualstudio.com/docs/agent-customization/agent-plugins).
 
 ### Cursor
 
@@ -153,6 +171,9 @@ hpmicro-ai-tools/
 ├── .agents/plugins/marketplace.json    # Codex marketplace
 ├── .claude-plugin/marketplace.json     # Claude Code / compatible clients
 ├── .cursor-plugin/marketplace.json     # Cursor marketplace metadata
+├── package.json                        # DSH bundle entry
+├── cordis.patch.yml                    # Independent DSH module switches
+├── dsh/                                # Adapter for existing skills and MCP configurations
 ├── plugins/
 │   ├── hpm-sdk-helper/                 # SDK manifests, skills, and MCP configuration
 │   ├── hpm-mfgtool-helper/             # Manufacturing manifests, skills, and MCP configuration
@@ -162,15 +183,32 @@ hpmicro-ai-tools/
 │   ├── hpmsdkctl/                      # SDK CLI/MCP source and tests
 │   └── hpmmfgctl/                      # Manufacturing MCP source and tests
 └── .github/workflows/
+    ├── dsh-ci.yml
     ├── hpmsdkctl-ci.yml
     ├── hpmsdkctl-publish.yml
     ├── hpmmfgctl-ci.yml
     └── hpmmfgctl-publish.yml
 ```
 
-Each MCP project owns its dependencies, lockfile, tests, and release workflow. There is no root `package.json` or npm workspace. Additional plugins and MCP servers can be added independently, including servers in other languages.
+The root `package.json` defines the DSH bundle and its test scripts. The repository does not use npm workspaces. Each project under `mcp-servers/` manages its own dependencies, lockfile, tests, and releases.
 
 ## Development
+
+### DSH bundle
+
+Run DSH checks at the repository root with Node.js 22.15+ and no project dependency installation.
+
+| Command | Coverage |
+| --- | --- |
+| `npm test` | Offline checks for module configuration, packaged resources, localized metadata, skill lifecycle and OAuth discovery fixtures. |
+| `npm run test:dsh` | Uses the local DSH CLI and tar to load the packed bundle in a temporary Web profile. Exercises independent switches with mock stdio servers and checks remote accounts awaiting authorization. No sign-in, model calls or hardware access. |
+| `npm run check:oauth` | Checks the public Knowledgebase and Pin Tool discovery endpoints without credentials. Verifies HTTPS, resource URLs, issuer, scopes and PKCE. Exits with a failure if either service fails. |
+
+DSH CI runs offline tests on relevant pushes and pull requests. Manual runs can build DSH `0.3.0-rc.3` for the smoke test or check live OAuth discovery separately. The smoke profile disables the web listener and browser startup, so dependent UI components may report pending services.
+
+### Local MCP servers
+
+This example uses `hpmsdkctl`. If you already have a checkout, open `mcp-servers/hpmsdkctl` and start with `npm ci`.
 
 ```sh
 git clone https://github.com/hpmicro/hpmicro-ai-tools.git
@@ -184,15 +222,15 @@ npm test
 node dist/main.js --help
 ```
 
-See the package README for architecture and optional SDK/reference tests. For Manufacturing, use `mcp-servers/hpmmfgctl` as the working directory; the same install, lint, format, typecheck, build, and test commands apply. The plugin runs the npm package, not the local build. To test local MCP changes, configure your client to run `node` with the absolute path to `dist/main.js` followed by `mcp`.
+See the package README for architecture and optional SDK tests. For Manufacturing, run the commands from `npm ci` through `npm test` in `mcp-servers/hpmmfgctl`. Both plugins use published packages through `npx` by default. To test local changes, configure the client to run `node` with the absolute path to `dist/main.js` followed by `mcp`.
 
 ## Updates and releases
 
-Plugin updates and npm releases are separate:
+Plugins, the DSH bundle, and local MCP servers have separate versions. The root DSH bundle is marked `private` and distributed through Git.
 
 - Plugin: update relevant manifest and marketplace versions, then refresh/update through the client. Cursor local installations require copying the files again.
 - CLI: run `npm install -g @hpmicro-tools/hpmsdkctl@latest --registry=https://registry.npmjs.org/`.
-- MCP: select the intended package version in client configuration and restart the server. A pinned version does not update automatically.
+- Local MCP servers use the version pinned in each plugin’s `.mcp.json`. Updating the global CLI leaves that version unchanged. To upgrade a plugin’s dependency, update its `.mcp.json` and restart the server.
 
 `hpmsdkctl CI` runs for matching branch pushes and pull requests on Windows, macOS, and Linux with Node.js 22 and 24. It checks lint, formatting, types, build, tests, and package contents, but does not publish. Root README-only changes do not trigger this CI.
 
@@ -200,20 +238,20 @@ Plugin updates and npm releases are separate:
 
 `hpmmfgctl CI` checks Windows/Linux with Node.js 22 and 24, including native device enumeration. `Publish hpmmfgctl` runs for `hpmmfgctl-v*` tags and requires a matching stable package version. Use `hpmmfgctl-publish.yml` as the npm Trusted Publisher workflow for that package. Update the plugin's pinned package version when releasing a new Manufacturing server version.
 
-First update the version in the package directory:
+For an npm release, run the following command in `mcp-servers/hpmsdkctl` or `mcp-servers/hpmmfgctl`. Running it at the repository root would change the DSH bundle version.
 
 ```sh
 npm version patch --no-git-tag-version
 ```
 
-Commit and push `package.json` and `package-lock.json` before tagging that commit. For example, if the new version is `0.1.0`:
+Commit and push the package’s `package.json` and `package-lock.json`, then tag that commit. This example assumes `hpmsdkctl` is now at `0.1.0`. For `hpmmfgctl`, use the `hpmmfgctl-v` prefix and its actual version.
 
 ```sh
 git tag hpmsdkctl-v0.1.0
 git push origin hpmsdkctl-v0.1.0
 ```
 
-The workflow uses GitHub Environment `npm`. npm Trusted Publisher must match `hpmicro/hpmicro-ai-tools`, workflow filename `hpmsdkctl-publish.yml`, and environment `npm`, and allow direct `npm publish`. No npm token is required. See [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/). Already published versions cannot be overwritten. Beta releases are not supported by the current workflow.
+Both publish workflows use the GitHub environment `npm`. Configure each package’s npm Trusted Publisher with `hpmicro/hpmicro-ai-tools`, environment `npm`, and the matching workflow file (`hpmsdkctl-publish.yml` or `hpmmfgctl-publish.yml`). Allow direct `npm publish`. No npm token is required. See [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/). Both workflows require stable versions. Published versions cannot be overwritten.
 
 ## Troubleshooting
 
@@ -223,7 +261,7 @@ The workflow uses GitHub Environment `npm`. npm Trusted Publisher must match `hp
 - Pin Tool failure: check your network connection, plugin status, and sign-in. See [common issues](plugins/hpm-pintool-helper/README.md#common-issues).
 - Build/flash failure: run `hpmsdkctl config check` and check tool paths.
 - Manufacturing failure: use `hpm-mfgtool-setup` to check CMD configuration and reconnect to the device. See the [plugin guide](plugins/hpm-mfgtool-helper/README.md#troubleshooting-and-verification).
-- CI passed but npm unchanged: inspect **Publish hpmsdkctl**, not only the test CI.
+- CI passed but npm is unchanged. Check the version tag and the corresponding **Publish hpmsdkctl** or **Publish hpmmfgctl** workflow.
 - Version unclear: run `npm view @hpmicro-tools/hpmsdkctl version --registry=https://registry.npmjs.org/`. Mirror or website caches may temporarily show older information. Substitute `@hpmicro-tools/hpmmfgctl` to check the Manufacturing package.
 - OIDC denied: check Trusted Publisher identity, environment, and direct publish permission.
 

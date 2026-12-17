@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPMicro AI Tools",
+    "description": "Build and debug firmware, program devices, configure pins and clocks, and search HPMicro documentation.",
+    "detail": "dsh/docs/en.md"
+  }
+}

@@ -1,0 +1,74 @@
+name: DSH CI
+on:
+  push:
+    paths: &paths
+      - 'dsh/**'
+      - 'plugins/**'
+      - 'package.json'
+      - 'cordis.patch.yml'
+      - '.agents/plugins/marketplace.json'
+      - '.github/workflows/dsh-ci.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: Build DSH RC3 and exercise the isolated profile
+        type: boolean
+        default: true
+      oauth:
+        description: Check live HPMicro OAuth discovery without credentials
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  smoke:
+    if: inputs.smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: dsh-v0.3.0-rc.3
+          path: .test-bin/harness
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@11.28.5
+      - run: pnpm install --frozen-lockfile
+        working-directory: .test-bin/harness
+      - run: pnpm run build
+        working-directory: .test-bin/harness
+      - run: npm run test:dsh
+        env:
+          DSH_SOURCE: .test-bin/harness
+
+  oauth:
+    if: inputs.oauth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm run check:oauth

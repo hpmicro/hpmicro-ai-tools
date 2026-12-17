@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPMicro 智能开发工具",
+    "description": "编译调试固件、烧写镜像、配置引脚和时钟，查询 HPMicro 技术资料。",
+    "detail": "dsh/docs/zh.md"
+  }
+}

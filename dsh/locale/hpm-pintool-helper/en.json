@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "HPM Pin Tool",
+    "description": "Configure pins, clocks, PLA and HPMPC projects. Connect Pin Tool in the bundle details.",
+    "detail": "dsh/docs/en.md"
+  }
+}
